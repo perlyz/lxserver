@@ -6907,11 +6907,11 @@ async function resolvePlaybackCache(song, quality, options = {}) {
     };
     let hit;
     try {
-        hit = await lookup(1200);
+        hit = await lookup(options.foregroundCache ? 3000 : 1200);
         if (hit?.unavailable && options.foregroundCache) {
             const fallback = known();
             if (fallback) return fallback;
-            hit = await lookup(2200);
+            hit = await lookup(5000);
             if (hit?.unavailable) throw cacheLookupUnavailable();
         }
     } catch (error) {

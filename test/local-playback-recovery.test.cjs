@@ -332,3 +332,33 @@ test('direct cache-list URL hit enables verifiedPlaybackCache for online-source 
     assert.equal(hit.sourceType, 'server_cache');
     assert.equal(hit.verifiedPlaybackCache, true);
 });
+
+test('foreground resolvePlaybackCache gives cross-region requests at least 3000ms before retrying with 5000ms', async () => {
+    const budgets = [];
+    const context = vm.createContext({
+        API_BASE: '/api/music',
+        URL,
+        settings: { preferServerCache: true, enableAutoSwitchSource: true },
+        cleanSongData: s => s,
+        getUserAuthHeaders: () => ({ 'x-user-name': 'u', 'x-user-token': 'tok' }),
+        ensureUserAuthToken: async () => false,
+        authorizeMediaUrl: url => url,
+        window: { location: { href: 'https://lx.example/' }, QualityManager: { QUALITY_PRIORITY: ['hires', 'flac24bit', 'flac', '320k', '128k'] } },
+        AbortSignal: {
+            timeout: ms => {
+                budgets.push(ms);
+                return new AbortController().signal;
+            },
+        },
+        fetch: async () => ({ ok: false, status: 503 }),
+    });
+    vm.runInContext(
+        extract('function getPlaybackCacheFileKey(', 'async function refreshPrefetchedCache('),
+        context,
+    );
+    await assert.rejects(
+        context.resolvePlaybackCache({ id: 'kw_3514084', source: 'kw', name: '模特', singer: '李荣浩' }, '320k', { foregroundCache: true }),
+        err => err.code === 'CACHE_LOOKUP_UNAVAILABLE',
+    );
+    assert.deepEqual(budgets, [3000, 5000]);
+});
