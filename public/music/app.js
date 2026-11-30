@@ -11014,6 +11014,7 @@ function loadSettings() {
         if (saved) {
             const loaded = JSON.parse(saved);
             settings = normalizeStoredSettings({ ...settings, ...loaded });
+            window.settings = settings;
             console.log('[Settings] 加载设置成功:', settings);
         }
     } catch (e) {
@@ -14821,6 +14822,7 @@ async function fetchSettingsFromServer() {
             console.log('[Settings] 从服务器加载设置成功:', serverSettings);
             // Merge settings
             settings = normalizeStoredSettings({ ...settings, ...serverSettings });
+            window.settings = settings;
             // Save to local
             localStorage.setItem('lx_settings', JSON.stringify(settings));
             // Update UI
