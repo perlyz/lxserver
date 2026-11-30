@@ -17,7 +17,11 @@ export const serveFile = (req: IncomingMessage, res: ServerResponse, filename: s
   let stat: fs.Stats
   try { stat = fs.statSync(filename) } catch { res.writeHead(404); res.end(); return }
   if (!stat.isFile()) { res.writeHead(404); res.end(); return }
-  const headers: Record<string, string | number> = { 'Content-Type': contentType, 'Accept-Ranges': 'bytes' }
+  const headers: Record<string, string | number> = {
+    'Content-Type': contentType,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'private, no-store',
+  }
   // Range has no meaning for HEAD; report the full representation without opening it.
   const range = req.method !== 'HEAD' && req.headers.range ? parseByteRange(req.headers.range, stat.size) : undefined
   if (range === null) {

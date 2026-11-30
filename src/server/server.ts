@@ -6129,6 +6129,7 @@ const handleStartServer = async (port = 9527, ip = '0.0.0.0') => await new Promi
                 const headers: Record<string, string | string[] | undefined> = {
                   'Content-Type': contentType,
                   'Access-Control-Allow-Origin': '*',
+                  'Cache-Control': 'private, no-store',
                 }
 
                 if (proxyRes.headers['content-length']) headers['Content-Length'] = proxyRes.headers['content-length']

@@ -276,3 +276,59 @@ test('prefetchManager.set skips bufferer preloading for local and customDir stre
     assert.equal(context.prefetchManager.bufferer.src, '');
     assert.equal(context.prefetchManager.bufferer.loadCalls, 0);
 });
+
+test('handlePlaybackStallOrWait does not overwrite status with buffering when audio is paused', () => {
+    const statuses = [];
+    const timeouts = [];
+    const context = vm.createContext({
+        audio: { isRemote: false, paused: true, ended: false, readyState: 0, currentTime: 0, src: '/api/music/cache/file/u/a.mp3' },
+        lyricPlayer: null,
+        isServerReconnecting: false,
+        playbackStallDetectionTimer: null,
+        currentRecoveryState: { thisRequestId: 1 },
+        currentPlayingSong: { id: 'kw_1', source: 'kw', name: 'Paused Song' },
+        currentSourceType: 'server_cache',
+        shouldAutoRecoverPlayback: true,
+        currentPlaybackErrorHandler: () => {},
+        cleanSongData: s => s,
+        setPlayerStatus: (...args) => statuses.push(args),
+        setTimeout: (_fn, ms) => { timeouts.push(ms); return 1; },
+    });
+    vm.runInContext(extract('function handlePlaybackStallOrWait(', 'audio.addEventListener(\'timeupdate\''), context);
+
+    context.handlePlaybackStallOrWait({ type: 'waiting' });
+    assert.deepEqual(statuses, []);
+    assert.deepEqual(timeouts, []);
+});
+
+test('direct cache-list URL hit enables verifiedPlaybackCache for online-source tracks', async () => {
+    const context = vm.createContext({
+        console: { log() {}, warn() {}, error() {} },
+        API_BASE: '/api/music',
+        URL,
+        URLSearchParams,
+        window: { location: { href: 'https://lx.example/', origin: 'https://lx.example', host: 'lx.example' } },
+        settings: { enableServerCache: true, enableSongUrlCache: true },
+        cleanSongData: s => s,
+        getUserAuthHeaders: () => ({ 'x-user-name': 'u' }),
+        applyAutoProxy: async url => url,
+        checkPlaybackStillCurrent() {},
+        localStorage: { getItem: () => null, setItem() {} },
+    });
+    vm.runInContext(
+        extract('async function fetchSongUrl(', 'function syncPlaybackQueueTrackers('),
+        context,
+    );
+
+    const cachedOnlineSong = {
+        id: 'kw_207549748',
+        source: 'kw',
+        name: '燃',
+        isLocal: true,
+        url: '/api/music/cache/file/u/ran.mp3?folder=cache',
+        quality: '320k',
+    };
+    const hit = await context.fetchSongUrl(cachedOnlineSong, '320k', false, false, {});
+    assert.equal(hit.sourceType, 'server_cache');
+    assert.equal(hit.verifiedPlaybackCache, true);
+});

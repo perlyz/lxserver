@@ -7428,7 +7428,10 @@ async function fetchSongUrl(song, quality, isRetry = false, isSilent = false, op
             ? 'custom'
             : ((/folder=music/.test(song.url) || song.folder === 'music') ? 'music' : 'cache');
         const actualQuality = song.quality || quality;
-        return { url: localUrl, sourceType: 'server_cache', quality: actualQuality, folder: localFolder };
+        return {
+            url: localUrl, sourceType: 'server_cache', quality: actualQuality, folder: localFolder,
+            ...(!isLocalOnly && song.url.startsWith('/api/music/cache/file/') && { verifiedPlaybackCache: true }),
+        };
     }
 
     const shouldBypassServerCache = isRetry === 'local_retry' || isRetry === 'download';
@@ -10485,12 +10488,12 @@ audio.addEventListener('seeked', () => {
 });
 function handlePlaybackStallOrWait(event) {
     if (event?.type === 'stalled' && !audio.isRemote && audio.readyState >= 3) return;
+    if (audio.isRemote && !audio.readyState) return;
+    if (audio.paused || audio.ended || isServerReconnecting) return;
     setPlayerStatus('缓冲歌曲中', null, true);
     if (lyricPlayer) {
         lyricPlayer.pause();
     }
-    if (audio.isRemote && !audio.readyState) return;
-    if (audio.paused || audio.ended || isServerReconnecting) return;
 
     if (!playbackStallDetectionTimer) {
         const stallRequestId = currentRecoveryState?.thisRequestId;

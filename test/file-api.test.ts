@@ -70,6 +70,7 @@ test('file API: authentication, media sessions, traversal and mutations', async 
     const response = await fetch(base + media('sample.txt'), { headers: { ...auth, Range: 'bytes=1-3' } })
     assert.equal(response.status, 206)
     assert.equal(response.headers.get('content-range'), 'bytes 1-3/6')
+    assert.equal(response.headers.get('cache-control'), 'private, no-store')
     assert.equal(await response.text(), 'bcd')
     const invalid = await fetch(base + media('sample.txt'), { headers: { ...auth, Range: 'bytes=99-100' } })
     assert.equal(invalid.status, 416)
